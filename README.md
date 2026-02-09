@@ -1,133 +1,128 @@
- Computer Vision
-===============
+# Augmented Reality with OpenCV
 
-Practical 1: Augmented reality with OpenCV
-=========================================
+## Overview
 
-### Goals
-- discover a widely used computer vision software library (OpenCV)
-- perform chessboard-based calibration with OpenCV
-- write a basic augmented reality pipeline
+This project explores **augmented reality (AR)** techniques using **OpenCV** by leveraging a known planar object: a checkerboard pattern. The checkerboard serves as a reliable visual anchor that allows the system to establish a correspondence between the real world and a synthetic 3D scene.
 
+The project focuses on camera calibration, pose estimation, and 3D reprojection to insert virtual objects into real video sequences. By estimating both camera intrinsics and extrinsics, virtual 3D objects can be rendered in a way that appears geometrically consistent with the physical scene.
 
-### Overview
+---
 
-In the context of augmented reality and interaction with videos,
-we often use specific known and easily detectable objects. 
-Those objects, once detected, can serve as an 
-anchor for interaction and allow the computer to make the link between 
-the real world and a synthetic world that it manages.
-For this practical we will be using a checkerboard pattern.
+## Objectives
 
-To insert virtual objects in the real image, we first need to calibrate
-the camera,  i.e. infer its *intrinsics* matrix (see the lecture), 
-then for each interaction frame
-estimate the camera position or *camera extrinsics* given a fixed solution to 
-the intrinsics. The latter is called the *Perspective-n-Point (PnP)* problem. 
+- Discover and use the OpenCV computer vision library  
+- Perform chessboard-based camera calibration  
+- Estimate camera pose using Perspective-n-Point (PnP) methods  
+- Build a basic augmented reality pipeline that overlays 3D objects on video  
 
-The purpose of this TD is to achieve both tasks using OpenCV tools.
-The checkerboard will be detected and positioned in 3D as part of the practical:
-we can then draw 3D objects *in the coordinate system of the checkerboard object* 
-and thus give the illusion that the virtual 3D object is in the real world 
-(augmented reality). A source code skeleton is supplied, to be completed. 
+---
 
-### Python setup and dataset
+## Dataset and Environment Setup
 
-To have access to the python libraries you have to activate 
-a python virtual environement by typing 
-```
+### Python Environment
+
+Before running the code, activate the Python virtual environment:
+
+```bash
 source /opt/python-ensimag/bin/activate
 ```
 
-Once activated, running the provided script 
+### Dataset
+
+Video sequences are provided on Ensimag machines at:
+
 ```
+/matieres/5MMVORF/02-dataset/
+```
+
+To avoid unnecessary network load, videos can be copied locally (e.g., to `/tmp`).
+
+To run the demonstration script:
+
+```bash
 python demoAR.py /matieres/5MMVORF/02-dataset/demo1.mp4
 ```
 
-should display a video (no processing is happening yet).
+This command displays the video stream before any processing is applied.
 
-Videos are made available to do the manipulations offline 
-(on Ensimag machines in folder `/matieres/5MMVORF/02-dataset/`).
-You can copy videos on the local disk (`/tmp`) to avoid 
-unnecessarily overloading of the NFS.
+---
 
-Next, you can check the code and documentation.
+## Methodology
 
+### Camera Calibration and Pose Estimation
 
-### OpenCV functions of interest 
+To insert virtual objects into real images, the camera parameters must be estimated:
 
-**findChessboardCorners** allows you to analyze an image to extract a rough 
-estimate of the location of the projected image points of the checkerboard. 
+- **Camera intrinsics** describe internal parameters such as focal length and optical center
+- **Camera extrinsics** describe the camera position and orientation relative to the checkerboard
 
-**cornerSubPix** allows you to refine the first estimation of the location of the projected
-points of the checkerboard in the image, starting with the previous estimate.
+The pose estimation problem is formulated as a **Perspective-n-Point (PnP)** problem.
 
-**drawChessboardCorners** allows you to draw the checkerboard detected in
-a color image.
+---
 
-**calibrateCamera** allows, from a series of detected points of the
-checkerboard at different times, to find the intrinsic camera settings,
-as well as all extrinsic parameters associated with the successive positions 
-of the checkerboard.
+## Key OpenCV Functions
 
-**solvePnPRansac** allows, once the calibration carried out,
-to find the pose (extrinsic params) associated to the checkerboard, 
-from the checkerboard image points and intrinsic settings already calculated
-in the previous step.
+The project relies on the following OpenCV functions:
 
-**projectPoints** allows, from the known extrinsic and intrinsic parameters, 
-to project 3D points of the object space in the image: this will allow in 
-particular to draw a 3D virtual object that appears to be related to the
-checkerboard.
+- `findChessboardCorners`: detects checkerboard corners in an image  
+- `cornerSubPix`: refines corner positions to sub-pixel accuracy  
+- `drawChessboardCorners`: visualizes detected checkerboard points  
+- `calibrateCamera`: estimates camera intrinsic parameters and calibration  
+- `solvePnPRansac`: estimates camera pose from 2D–3D correspondences  
+- `projectPoints`: projects 3D points onto the image plane  
 
-Learn more about these functions by consulting the online 
-[OpenCV documentation](https://docs.opencv.org/4.x/d6/d00/tutorial_py_root.html)
-and see how they fit together in the code.
+Additional details are available in the official  
+[OpenCV documentation](https://docs.opencv.org/4.x/d6/d00/tutorial_py_root.html).
 
+---
 
-### Part 1: detection
+## Pipeline Description
 
-We look here at detecting, refining, and drawing the projected image points of
-the checkerboard from a captured image. 
+### Checkerboard Detection
 
-A point data structure is initialized in size, for storing points.
+The checkerboard is detected in each frame by:
+- converting the image to grayscale
+- detecting corner points
+- refining their positions for increased accuracy
+- visualizing the detected pattern
 
-1. Implement simple checkerboard spot detection with
-   **findChessboardCorners** on grayscale version of the input 
-   image.
-2. Draw the checkerboard points on the color input image with 
-   **drawChessboardCorners**.
-3. The points from question 1 can be improved in precision by 
-   refining based on a local window around the initial detections. 
-   To this goal, before drawing the checkerboard points, add the refinement step
-   using **cornerSubPix**.
+---
 
-### Part 2: calibration, positioning
+### Camera Calibration and Positioning
 
-1. Calibrate the camera using **calibrateCamera**. For this purpose, you need 
-   to stack 3D to 2D matches at every detection that will be given
-   to this function. 
-2. Find the camera extrinsics using **solvePnPRansac**.
-3. Use **projectPoints** to find the 2d reprojections of the 3D points using
-   the estimated intrinsics and extrinsics to check that the result is correct.
+Using multiple detections across frames:
+- 3D checkerboard coordinates are matched with 2D image points
+- camera intrinsics are estimated
+- camera pose is recovered for each frame
 
-### Part 3: drawing using reprojected points
+Reprojected points are used to validate calibration accuracy.
 
-You now have all the ingredients to draw a virtual object on the input image.
-The coordinates of a 3D cube are provided which you can use as initial 
-augmentation object, but you can draw whatever you wish. Use **circle**, 
-**line**, **drawContours** for this purpose.
+---
 
-### Going further (optional)
+### Augmented Reality Rendering
 
-The whole application relies on a known checkerboard grid, but the same thing 
-could be done with an arbitrary printed image using arbitrary point matching.
-Keypoints can be detected with SIFT, SURF or ORB (a patent-free alternative 
-to the previous two) on the base image as initialization, then in the
-interaction images with the user waving the printed image on-screen, instead
-of *findChessboardCorners*. 
-2D-3D matches can be obtained with keypoint matching and fed to the same 
-functions *calibrateCamera*, *calibrateCamera*, *projectPoints*,
-as previously explored. 
+With known camera parameters:
+- 3D points of a virtual object (e.g., a cube) are defined in checkerboard coordinates
+- these points are projected into the image
+- OpenCV drawing primitives (`line`, `circle`, `drawContours`) are used to render the object
 
-   
+The result is a virtual object that appears rigidly attached to the checkerboard in the real scene.
+
+---
+
+## Extensions
+
+The approach can be generalized beyond checkerboards. Instead of a known grid, arbitrary images can be used as anchors by detecting and matching keypoints:
+
+- Feature detection with SIFT, SURF, or ORB
+- Keypoint matching between reference image and video frames
+- Use matched points to estimate camera pose
+- Apply the same reprojection and rendering pipeline
+
+This extension enables marker-less augmented reality applications.
+
+---
+
+## Conclusion
+
+This project demonstrates a complete augmented reality pipeline based on classical computer vision techniques. By combining feature detection, camera calibration, pose estimation, and reprojection, realistic AR effects can be achieved using standard OpenCV tools.
